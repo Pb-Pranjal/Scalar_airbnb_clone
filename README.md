@@ -1,4 +1,4 @@
-# Airbnb Clone (Nestly)
+# Airbnb Clone
 
 A full-stack stays marketplace replicating Airbnb India's visual design, layout, and end-to-end booking & hosting workflows. Guests can browse curated rows and categories, search by destination/dates/guests with a live interactive map, reserve stays with double-booking protection, manage trips, save wishlists, and switch into Host mode to create, edit, and manage listings.
 
