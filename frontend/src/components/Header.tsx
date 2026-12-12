@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/lib/AppContext";
@@ -161,12 +162,11 @@ export default function Header() {
         <div className="container header-inner">
           <Link
             href="/"
-            className={`logo ${isAccountSettings ? "logo-mono" : ""}`}
-            aria-label="Airbnb home"
+            className="logo"
+            aria-label="Nestly home"
             onClick={resetHome}
           >
-            <Logo size={32} />
-            {!isAccountSettings && <span className="logo-word">airbnb</span>}
+            <Image src="/logo.png" alt="Nestly home" width={264} height={88} className="logo-image" />
           </Link>
 
           {isHostWizard || isAccountSettings ? (

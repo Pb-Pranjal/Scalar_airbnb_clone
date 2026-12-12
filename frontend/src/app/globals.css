@@ -120,6 +120,7 @@ h1, h2, h3, h4 { margin: 0; letter-spacing: -0.02em; }
   letter-spacing: -0.6px;
   flex: 1;
 }
+.logo-image { width: auto; height: 32px; object-fit: contain; }
 .header-right {
   flex: 1;
   display: flex;
@@ -2266,7 +2267,6 @@ body:has(.wiz-wrap) .header { border-bottom-color: transparent; }
 .profile-trip-tile img { width: 100%; height: 170px; object-fit: cover; }
 .profile-trip-body { padding: 14px 16px; display: grid; gap: 4px; }
 
-.logo-mono { color: var(--ink) !important; }
 .header-acct { border-bottom: 1px solid #ebebeb; }
 .acct-done-btn {
   padding: 9px 18px;
@@ -2509,7 +2509,7 @@ body:has(.acct-split) .footer { display: none; }
 }
 @media (max-width: 1024px) {
   .logo { flex: 0 0 auto; }
-  .logo-word, .host-cta { display: none; }
+  .host-cta { display: none; }
   .header-center { flex: 1; justify-content: center; gap: 2px; }
   .nav-tab { padding: 10px 10px; font-size: 13px; }
   .header-right { flex: 0 0 auto; }
