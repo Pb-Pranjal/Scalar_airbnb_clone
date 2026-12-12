@@ -2,6 +2,13 @@
 
 A full-stack stays marketplace replicating Airbnb India's visual design, layout, and end-to-end booking & hosting workflows. Guests can browse curated rows and categories, search by destination/dates/guests with a live interactive map, reserve stays with double-booking protection, manage trips, save wishlists, and switch into Host mode to create, edit, and manage listings.
 
+## Live Demo
+
+- **Frontend:** [https://scalar-airbnb-clone.vercel.app/](https://scalar-airbnb-clone.vercel.app/)
+- **Backend API:** [https://scalar-airbnb-clone.onrender.com](https://scalar-airbnb-clone.onrender.com)
+
+The backend runs on Render's free tier. Its first request after an idle period can take up to a minute, and its SQLite data resets when the service restarts.
+
 > Built on the **Nestly** codebase (`backend/nestly.db`, `NST...` confirmation codes) with the user-facing **Airbnb** UI, segmented search, interactive map pins, split-screen search/host flows, and local SVG user avatars (`/avatars/u1.svg`–`/avatars/u10.svg`).
 
 ---
@@ -37,7 +44,7 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
-- On startup (`@app.on_event("startup")` in `backend/app/main.py`), `db.init_schema(conn)` creates tables/indexes in `backend/nestly.db` (override path with `NESTLY_DB`) and `seed.seed(conn)` populates 10 users, 19 amenities, 34 base listings, bookings, reviews, and wishlists if `listings` is empty.
+- On startup (`lifespan` in `backend/app/main.py`), `db.init_schema(conn)` creates tables/indexes in `backend/nestly.db` (override path with `DB_PATH`, or the `NESTLY_DB` fallback) and `seed.seed(conn)` populates 10 users, 19 amenities, 77 listings, 469 bookings, 354 reviews, and wishlists if `listings` is empty.
 - Interactive OpenAPI docs: `http://localhost:8000/docs`
 - Run backend unit tests (standard library `unittest`, 14 tests in `backend/tests/test_core.py`):
 
@@ -57,6 +64,21 @@ npm run dev
 
 - TypeScript check: `cd frontend && npm run typecheck` (`tsc --noEmit`)
 - Production build: `cd frontend && npm run build && npm run start`
+
+## Deployment
+
+### Frontend (Vercel)
+
+- Set the project root directory to `frontend`.
+- Set `NEXT_PUBLIC_API_URL` to the deployed backend URL, such as `https://scalar-airbnb-clone.onrender.com`.
+
+### Backend (Render)
+
+- Set the project root directory to `backend`.
+- Build command: `pip install -r requirements.txt`
+- Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- Configure `ALLOWED_ORIGINS` with the frontend origin(s). `DB_PATH` optionally sets the SQLite file path (`NESTLY_DB` is also accepted as a fallback); Render supplies `PORT` for the start command.
+- Health check endpoint: `GET /health`
 
 ---
 
@@ -219,5 +241,12 @@ Authentication is simulated via the `X-User-Id` HTTP header (required on protect
 - **Scope & Limitations**:
   - Account switcher replaces real passwords/OAuth sessions.
   - Payments, messaging, identity verification, experiences, and services are intentionally mocked (`Coming soon`).
-  - Host-uploaded images are stored as inline base64 data URLs (`<= 1.5 MB` each), while seeded listings use placeholder images (`picsum.photos`) and local user avatars (`frontend/public/avatars/u*.svg`).
+  - Host-uploaded images are stored as inline base64 data URLs (`<= 1.5 MB` each), while seeded listings use local themed photos from `frontend/public/listings/pool/`. The photos are from Pixabay; uploader and source page credits are in `frontend/public/listings/pool/credits.json`. User avatars are local files (`frontend/public/avatars/u*.svg`).
   - Stays are capped at 30 nights with a flat 14% service fee in INR (`₹`).
+
+## Known Limitations
+
+- Search filters are not synced to the URL.
+- The full-screen gallery is a photo grid without keyboard or swipe paging.
+- Dark mode is not implemented.
+- Backend data is stored on Render's free tier and resets when the service restarts.
