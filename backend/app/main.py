@@ -1,6 +1,8 @@
 """FastAPI application: a thin HTTP layer over app.services."""
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
+import os
 from typing import Iterator
 
 from fastapi import Depends, FastAPI, Header, Query, Request
@@ -10,23 +12,31 @@ from pydantic import BaseModel, Field
 
 from . import db, seed, services as svc
 
-app = FastAPI(title="Nestly API", version="1.0.0")
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+
+def _allowed_origins() -> list[str]:
+    raw = os.environ.get("ALLOWED_ORIGINS", "http://localhost:3000")
+    origins = [o.strip().rstrip("/") for o in raw.split(",") if o.strip()]
+    return origins or ["http://localhost:3000"]
 
 
-@app.on_event("startup")
-def _startup() -> None:
+@asynccontextmanager
+async def _lifespan(_: FastAPI):
     conn = db.connect()
     try:
         db.init_schema(conn)
         seed.seed(conn)
     finally:
         conn.close()
+    yield
+
+
+app = FastAPI(title="Nestly API", version="1.0.0", lifespan=_lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_allowed_origins(),
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.exception_handler(svc.ServiceError)
@@ -88,6 +98,12 @@ class ReviewIn(BaseModel):
 
 
 # ----------------------------------------------------------------------- routes
+@app.get("/health")
+def health(conn=Depends(get_conn)):
+    conn.execute("SELECT 1").fetchone()
+    return {"status": "ok"}
+
+
 @app.get("/api/meta")
 def meta(conn=Depends(get_conn)):
     return svc.get_meta(conn)

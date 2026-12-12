@@ -2,7 +2,7 @@ import type {
   Booking, Card, Filters, Listing, ListingInput, Meta, Quote, Range, SearchResult, User,
 } from "./types";
 
-const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const BASE = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
 const USER_KEY = "nestly_user";
 
 export class ApiError extends Error {

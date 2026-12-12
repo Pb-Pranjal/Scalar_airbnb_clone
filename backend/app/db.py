@@ -5,7 +5,7 @@ import os
 import sqlite3
 
 DEFAULT_DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "nestly.db")
-DB_PATH = os.environ.get("NESTLY_DB", DEFAULT_DB_PATH)
+DB_PATH = os.environ.get("DB_PATH") or os.environ.get("NESTLY_DB") or DEFAULT_DB_PATH
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -109,7 +109,12 @@ CREATE TABLE IF NOT EXISTS wishlists (
 
 def connect(path: str | None = None) -> sqlite3.Connection:
     """Open a connection in autocommit mode (transactions are managed explicitly)."""
-    conn = sqlite3.connect(path or DB_PATH, isolation_level=None, check_same_thread=False)
+    target = path or os.environ.get("DB_PATH") or os.environ.get("NESTLY_DB") or DB_PATH
+    if target != ":memory:" and not target.startswith("file:"):
+        parent = os.path.dirname(os.path.abspath(target))
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+    conn = sqlite3.connect(target, isolation_level=None, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     try:
