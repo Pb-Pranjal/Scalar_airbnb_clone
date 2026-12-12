@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Kavya Nair">
+  <rect width="120" height="120" rx="60" fill="#1d4ed8"/>
+  <circle cx="60" cy="46" r="20" fill="rgba(255,255,255,0.22)"/>
+  <path d="M24 106c6-20 20-30 36-30s30 10 36 30" fill="rgba(255,255,255,0.18)"/>
+  <text x="60" y="70" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="40" font-weight="700" fill="#ffffff">KN</text>
+</svg>

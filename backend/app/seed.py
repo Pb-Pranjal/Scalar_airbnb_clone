@@ -1,0 +1,234 @@
+"""Seed data: users, amenities, ~34 listings with photos, bookings and reviews.
+
+All dates are relative to "today" so the demo always has upcoming and past stays.
+Photos are deterministic placeholder images from picsum.photos (mock data, not real properties).
+"""
+from __future__ import annotations
+
+import random
+import sqlite3
+from datetime import timedelta
+
+from . import services as svc
+
+AMENITIES = [
+    ("Wifi", "📶"), ("Kitchen", "🍳"), ("Free parking", "🅿️"), ("Air conditioning", "❄️"),
+    ("Pool", "🏊"), ("Hot tub", "♨️"), ("Washer", "🧺"), ("TV", "📺"), ("Heating", "🔥"),
+    ("Dedicated workspace", "💻"), ("BBQ grill", "🍖"), ("Beach access", "🏖️"),
+    ("Fireplace", "🪵"), ("Gym", "🏋️"), ("Pets allowed", "🐾"), ("Breakfast", "🥐"),
+    ("EV charger", "🔌"), ("Garden", "🌿"), ("Balcony", "🌇"),
+]
+
+# id, name, email, bio, is_host, superhost, avatar index, joined
+USERS = [
+    (1, "Arjun Mehta", "arjun@nestly.test", "Born in Goa, hosting travellers since 2018. I love sharing local food spots.", 1, 1, 12, "2018-03-14"),
+    (2, "Isabella Rossi", "isabella@nestly.test", "Interior designer who restores old homes into warm, characterful stays.", 1, 1, 47, "2017-06-02"),
+    (3, "Kavya Nair", "kavya@nestly.test", "Running family homestays across Kerala and Rajasthan. Chai is always on.", 1, 0, 32, "2020-01-20"),
+    (4, "Liam Carter", "liam@nestly.test", "Travel photographer. My places are picked for the light and the quiet.", 1, 1, 15, "2019-09-11"),
+    (5, "Priya Sharma", "priya@nestly.test", "Weekend explorer from Delhi.", 0, 0, 44, "2022-05-08"),
+    (6, "Rohan Verma", "rohan@nestly.test", "Always chasing the next sunrise.", 0, 0, 33, "2021-11-30"),
+    (7, "Sofia Alvarez", "sofia@nestly.test", "Foodie. Collector of tiny souvenirs.", 0, 0, 5, "2021-02-17"),
+    (8, "Ananya Iyer", "ananya@nestly.test", "Books, beaches and good coffee.", 0, 0, 25, "2023-01-09"),
+    (9, "Daniel Kim", "daniel@nestly.test", "Digital nomad, 14 countries and counting.", 0, 0, 52, "2020-08-21"),
+    (10, "Mei Tanaka", "mei@nestly.test", "Slow travel enthusiast.", 0, 0, 9, "2022-12-01"),
+]
+DEMO_GUEST_ID = 5
+
+# title, type, category, city, state, country, lat, lng, price, guests, bedrooms, beds, baths, host
+LISTINGS = [
+    ("Cliffside villa with infinity pool", "Villa", "amazing-pools", "Anjuna", "Goa", "India", 15.5736, 73.7413, 14500, 8, 4, 5, 4, 1),
+    ("Beachfront bungalow steps from the sand", "House", "beachfront", "Palolem", "Goa", "India", 15.0100, 74.0232, 6200, 4, 2, 2, 2, 1),
+    ("Heritage haveli with a courtyard", "Villa", "design", "Jaipur", "Rajasthan", "India", 26.9124, 75.7873, 9800, 6, 3, 4, 3, 3),
+    ("Lake-view studio in the old city", "Apartment", "lakefront", "Udaipur", "Rajasthan", "India", 24.5854, 73.7125, 4200, 2, 1, 1, 1, 3),
+    ("Tea estate cottage above the clouds", "Cottage", "countryside", "Munnar", "Kerala", "India", 10.0889, 77.0595, 5400, 4, 2, 2, 2, 3),
+    ("Floating houseboat on the backwaters", "Houseboat", "lakefront", "Alleppey", "Kerala", "India", 9.4981, 76.3388, 8900, 4, 2, 2, 2, 3),
+    ("Pine-forest cabin with a fireplace", "Cabin", "cabins", "Manali", "Himachal Pradesh", "India", 32.2396, 77.1887, 5800, 5, 2, 3, 2, 1),
+    ("Himalayan view tiny home", "Tiny home", "tiny-homes", "Kasauli", "Himachal Pradesh", "India", 30.8985, 76.9650, 3600, 2, 1, 1, 1, 1),
+    ("Treehouse in the coffee forest", "Treehouse", "treehouses", "Coorg", "Karnataka", "India", 12.3375, 75.8069, 7200, 3, 1, 2, 1, 3),
+    ("Farm stay among mango orchards", "Farm stay", "farms", "Ratnagiri", "Maharashtra", "India", 16.9902, 73.3120, 4800, 6, 3, 4, 2, 1),
+    ("Modern loft in Bandra", "Apartment", "design", "Mumbai", "Maharashtra", "India", 19.0596, 72.8295, 7500, 3, 1, 2, 1, 1),
+    ("Sea-facing penthouse in South Mumbai", "Apartment", "amazing-views", "Mumbai", "Maharashtra", "India", 18.9220, 72.8347, 16800, 5, 2, 3, 3, 2),
+    ("Desert dome under a sky of stars", "Tiny home", "tiny-homes", "Jaisalmer", "Rajasthan", "India", 26.9157, 70.9083, 5100, 4, 1, 2, 1, 3),
+    ("Riverside cottage near the ghats", "Cottage", "trending", "Rishikesh", "Uttarakhand", "India", 30.0869, 78.2676, 3900, 4, 2, 2, 1, 1),
+    ("Hilltop mansion with valley views", "House", "mansions", "Mussoorie", "Uttarakhand", "India", 30.4598, 78.0644, 18500, 10, 5, 6, 5, 2),
+    ("Hillside homestay facing Kanchenjunga", "House", "amazing-views", "Darjeeling", "West Bengal", "India", 27.0410, 88.2663, 4400, 4, 2, 3, 2, 3),
+    ("Palace-view suite in the blue city", "Hotel room", "mansions", "Jodhpur", "Rajasthan", "India", 26.2389, 73.0243, 11200, 3, 1, 1, 1, 2),
+    ("Beach shack with hammocks", "Cottage", "beachfront", "Varkala", "Kerala", "India", 8.7379, 76.7163, 3200, 3, 1, 2, 1, 3),
+    ("Garden apartment in a leafy neighbourhood", "Apartment", "trending", "New Delhi", "Delhi", "India", 28.5535, 77.2588, 5600, 4, 2, 2, 2, 4),
+    ("Lakeside villa with a private deck", "Villa", "lakefront", "Nainital", "Uttarakhand", "India", 29.3919, 79.4542, 9100, 7, 3, 4, 3, 1),
+    ("Whitewashed cave house over the caldera", "House", "amazing-views", "Oia", "Santorini", "Greece", 36.4618, 25.3753, 21000, 4, 2, 2, 2, 2),
+    ("Tuscan farmhouse with a vineyard", "Farm stay", "farms", "Chianti", "Tuscany", "Italy", 43.4690, 11.2530, 16500, 8, 4, 5, 3, 2),
+    ("Alpine chalet next to the slopes", "Cabin", "cabins", "Zermatt", "Valais", "Switzerland", 46.0207, 7.7491, 32000, 6, 3, 4, 2, 4),
+    ("Jungle villa with a private pool", "Villa", "amazing-pools", "Ubud", "Bali", "Indonesia", -8.5069, 115.2625, 12500, 4, 2, 2, 2, 4),
+    ("Beachfront villa with sunset terrace", "Villa", "beachfront", "Phuket", "Phuket", "Thailand", 7.8804, 98.3923, 17500, 6, 3, 4, 3, 4),
+    ("Scandinavian cabin by the fjord", "Cabin", "design", "Reine", "Nordland", "Norway", 67.9328, 13.0884, 19500, 4, 2, 3, 1, 2),
+    ("Island bungalow over turquoise water", "House", "amazing-views", "Maafushi", "Kaafu Atoll", "Maldives", 3.9427, 73.4900, 28000, 2, 1, 1, 1, 4),
+    ("Tiled apartment in the old quarter", "Apartment", "design", "Lisbon", "Lisbon", "Portugal", 38.7139, -9.1394, 8800, 4, 2, 3, 1, 2),
+    ("Traditional townhouse with a tea room", "House", "trending", "Kyoto", "Kyoto", "Japan", 35.0116, 135.7681, 13500, 4, 2, 3, 1, 4),
+    ("Honey-stone cottage in the Cotswolds", "Cottage", "countryside", "Bibury", "Gloucestershire", "United Kingdom", 51.7600, -1.8330, 12800, 4, 2, 2, 1, 2),
+    ("Treehouse among the redwoods", "Treehouse", "treehouses", "Santa Cruz", "California", "United States", 36.9741, -122.0308, 15200, 2, 1, 1, 1, 4),
+    ("Lakeside villa with a boat dock", "Villa", "lakefront", "Bellagio", "Lombardy", "Italy", 45.9870, 9.2590, 34000, 8, 4, 5, 4, 2),
+    ("Desert tiny home with a hot tub", "Tiny home", "tiny-homes", "Joshua Tree", "California", "United States", 34.1347, -116.3131, 9500, 2, 1, 1, 1, 4),
+    ("Moroccan riad with a rooftop terrace", "House", "design", "Marrakech", "Marrakech-Safi", "Morocco", 31.6295, -7.9811, 7800, 6, 3, 4, 3, 2),
+]
+
+CATEGORY_AMENITIES = {
+    "amazing-pools": ["Pool", "Garden", "BBQ grill"],
+    "beachfront": ["Beach access", "Balcony"],
+    "cabins": ["Fireplace", "Heating"],
+    "countryside": ["Garden", "Breakfast"],
+    "design": ["Dedicated workspace", "Balcony"],
+    "lakefront": ["Balcony", "BBQ grill"],
+    "treehouses": ["Garden", "Breakfast"],
+    "tiny-homes": ["Hot tub", "Heating"],
+    "farms": ["Garden", "BBQ grill", "Pets allowed"],
+    "mansions": ["Pool", "Gym", "Garden"],
+    "amazing-views": ["Balcony", "Hot tub"],
+    "trending": ["Dedicated workspace", "Washer"],
+}
+
+INTRO = {
+    "amazing-pools": "Spend your days in the private pool and your evenings under the open sky.",
+    "beachfront": "Wake up to the sound of waves — the sand is only a few steps from your door.",
+    "cabins": "A warm, wood-panelled hideaway made for slow mornings and long evenings by the fire.",
+    "countryside": "Quiet lanes, birdsong and fresh air: this is the countryside at its most soothing.",
+    "design": "Thoughtfully designed with local craft, natural textures and plenty of natural light.",
+    "lakefront": "Water views from nearly every room, with a deck made for watching the light change.",
+    "treehouses": "Perched among the canopy, this stay feels like a grown-up version of a childhood dream.",
+    "tiny-homes": "Small on footprint, big on charm — every inch has been designed to feel like a retreat.",
+    "farms": "Pick your own produce, meet the animals and enjoy farm-fresh meals at a slower pace.",
+    "mansions": "Generous, grand and perfect for gatherings, with space for everyone to spread out.",
+    "amazing-views": "The view is the star here — floor-to-ceiling windows frame it from every angle.",
+    "trending": "One of the most-loved stays in the area, a favourite with travellers this season.",
+}
+
+COMMENTS = [
+    "Absolutely loved our stay. The host was incredibly responsive and the place was spotless.",
+    "Exactly as pictured, and the location was perfect. We'd come back in a heartbeat.",
+    "Beautiful space with thoughtful touches everywhere. Slept better than we have in months.",
+    "Great value and a really comfortable bed. Check-in was smooth and easy.",
+    "The view alone is worth it. Mornings on the terrace were the highlight of our trip.",
+    "Cosy, clean and quiet. Good local recommendations from the host too.",
+    "A little tricky to find after dark, but once we arrived it was a lovely retreat.",
+    "Perfect for a family getaway. The kids did not want to leave.",
+    "Stylish interiors and a well-equipped kitchen. Would happily recommend to friends.",
+    "Peaceful and private. Exactly the reset we needed.",
+    "Host went above and beyond to make our anniversary special. Thank you!",
+    "Comfortable, charming and close to everything. Hot water took a minute but no complaints.",
+]
+
+HOST_ABOUT = [
+    "You'll have the whole place to yourself, and I'm always a message away if you need anything.",
+    "I'm happy to share my favourite cafés, walks and hidden spots in the area.",
+    "The space is kept simple and calm so you can properly switch off.",
+]
+
+
+def _description(rng: random.Random, title: str, city: str, country: str, category: str,
+                 beds: int, baths: float, guests: int) -> str:
+    return (f"{INTRO[category]}\n\n"
+            f"{title} sleeps up to {guests} guests across {beds} bed{'s' if beds != 1 else ''} with "
+            f"{int(baths)} bathroom{'s' if int(baths) != 1 else ''}. It's in {city}, {country}, close to local "
+            f"restaurants, markets and the best things the area has to offer.\n\n"
+            f"{rng.choice(HOST_ABOUT)}")
+
+
+def _photo_urls(index: int, n: int = 5) -> list[str]:
+    return [f"https://picsum.photos/seed/nestly-{index}-{i}/1200/800" for i in range(n)]
+
+
+def seed(conn: sqlite3.Connection) -> bool:
+    """Populate the database if it is empty. Returns True when data was inserted."""
+    if conn.execute("SELECT COUNT(*) c FROM listings").fetchone()["c"]:
+        return False
+    rng = random.Random(42)
+    today = svc.today()
+
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        for uid, name, email, bio, is_host, superhost, av, joined in USERS:
+            conn.execute(
+                "INSERT INTO users (id, name, email, avatar_url, bio, is_host, superhost, joined_at) "
+                "VALUES (?,?,?,?,?,?,?,?)",
+                (uid, name, email, f"/avatars/u{uid}.svg", bio, is_host, superhost, joined))
+        conn.executemany("INSERT INTO amenities (name, icon) VALUES (?,?)", AMENITIES)
+        amenity_ids = {r["name"]: r["id"] for r in conn.execute("SELECT id, name FROM amenities")}
+        all_names = [a[0] for a in AMENITIES]
+        base = ["Wifi", "Kitchen", "Air conditioning"]
+
+        for i, (title, ptype, cat, city, state, country, lat, lng, price, guests, bdr, beds, baths, host) in enumerate(LISTINGS, 1):
+            created = (today - timedelta(days=rng.randint(30, 900))).isoformat() + "T09:00:00+00:00"
+            cur = conn.execute(
+                "INSERT INTO listings (host_id, title, description, property_type, category, city, state, country, "
+                "lat, lng, price_per_night, cleaning_fee, max_guests, bedrooms, beds, bathrooms, created_at) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (host, title, _description(rng, title, city, country, cat, beds, baths, guests), ptype, cat, city,
+                 state, country, lat, lng, price, round(price * 0.08, -2) or 300, guests, bdr, beds, baths, created))
+            lid = cur.lastrowid
+            conn.executemany("INSERT INTO listing_photos (listing_id, url, position) VALUES (?,?,?)",
+                             [(lid, u, p) for p, u in enumerate(_photo_urls(i))])
+            chosen = set(base) | set(CATEGORY_AMENITIES.get(cat, []))
+            chosen |= set(rng.sample([n for n in all_names if n not in chosen], rng.randint(2, 4)))
+            conn.executemany("INSERT INTO listing_amenities (listing_id, amenity_id) VALUES (?,?)",
+                             [(lid, amenity_ids[n]) for n in sorted(chosen, key=lambda n: amenity_ids[n])])
+
+        n_listings = len(LISTINGS)
+
+        def book(lid: int, gid: int, ci, co, guests: int = 2, status: str = "confirmed") -> int | None:
+            row = conn.execute("SELECT * FROM listings WHERE id = ?", (lid,)).fetchone()
+            if not svc.is_available(conn, lid, ci.isoformat(), co.isoformat()):
+                return None
+            p = svc.price_breakdown(row["price_per_night"], row["cleaning_fee"], (co - ci).days)
+            code = svc._new_code(conn)
+            cur = conn.execute(
+                "INSERT INTO bookings (confirmation_code, listing_id, guest_id, check_in, check_out, guests, nights, "
+                "nightly_rate, cleaning_fee, service_fee, total, status, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (code, lid, gid, ci.isoformat(), co.isoformat(), min(guests, row["max_guests"]), p["nights"],
+                 p["nightly_rate"], p["cleaning_fee"], p["service_fee"], p["total"], status,
+                 (ci - timedelta(days=rng.randint(10, 60))).isoformat() + "T10:00:00+00:00"))
+            return cur.lastrowid
+
+        # Priya's trips (the default demo guest): two upcoming, two completed (one still unreviewed).
+        book(1, DEMO_GUEST_ID, today + timedelta(days=21), today + timedelta(days=25), 2)
+        book(7, DEMO_GUEST_ID, today + timedelta(days=45), today + timedelta(days=49), 3)
+        past_reviewed = book(14, DEMO_GUEST_ID, today - timedelta(days=60), today - timedelta(days=57), 2)
+        book(5, DEMO_GUEST_ID, today - timedelta(days=30), today - timedelta(days=27), 2)  # can review
+        if past_reviewed:
+            conn.execute("INSERT INTO reviews (listing_id, guest_id, booking_id, rating, comment, created_at) "
+                         "VALUES (?,?,?,?,?,?)",
+                         (14, DEMO_GUEST_ID, past_reviewed, 5,
+                          "Woke up to the river every morning — such a peaceful place and a lovely host.",
+                          (today - timedelta(days=55)).isoformat() + "T12:00:00+00:00"))
+
+        reviewers = [6, 7, 8, 9, 10]
+        for lid in range(1, n_listings + 1):
+            cursor = today - timedelta(days=rng.randint(120, 240))
+            for _ in range(rng.randint(3, 6)):
+                nights = rng.randint(2, 5)
+                ci, co = cursor, cursor + timedelta(days=nights)
+                cursor = co + timedelta(days=rng.randint(4, 18))
+                if co >= today - timedelta(days=2):
+                    break
+                gid = rng.choice(reviewers)
+                bid = book(lid, gid, ci, co, rng.randint(1, 4))
+                if bid:
+                    rating = rng.choices([5, 4, 3], weights=[68, 27, 5])[0]
+                    conn.execute(
+                        "INSERT INTO reviews (listing_id, guest_id, booking_id, rating, comment, created_at) "
+                        "VALUES (?,?,?,?,?,?)",
+                        (lid, gid, bid, rating, rng.choice(COMMENTS), (co + timedelta(days=1)).isoformat() + "T12:00:00+00:00"))
+            # a couple of upcoming bookings so some dates are blocked in the calendar
+            for _ in range(rng.randint(1, 2)):
+                ci = today + timedelta(days=rng.randint(5, 80))
+                book(lid, rng.choice(reviewers), ci, ci + timedelta(days=rng.randint(2, 6)), rng.randint(1, 4))
+            svc.recompute_rating(conn, lid)
+
+        # a few wishlist items for the demo guest
+        for lid in (3, 12, 21, 24):
+            conn.execute("INSERT OR IGNORE INTO wishlists (user_id, listing_id, created_at) VALUES (?,?,?)",
+                         (DEMO_GUEST_ID, lid, svc.now_iso()))
+        conn.execute("COMMIT")
+    except BaseException:
+        conn.execute("ROLLBACK")
+        raise
+    return True
