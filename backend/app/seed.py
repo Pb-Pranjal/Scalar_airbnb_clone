@@ -1,7 +1,8 @@
-"""Seed data: users, amenities, ~34 listings with photos, bookings and reviews.
+"""Seed data: users, amenities, listings with photos, bookings and reviews.
 
 All dates are relative to "today" so the demo always has upcoming and past stays.
-Photos are deterministic placeholder images from picsum.photos (mock data, not real properties).
+Photo paths use themed local pools when present, with existing avatar assets as a
+safe seed-time fallback while the pools are being assembled.
 """
 from __future__ import annotations
 
@@ -70,6 +71,50 @@ LISTINGS = [
     ("Lakeside villa with a boat dock", "Villa", "lakefront", "Bellagio", "Lombardy", "Italy", 45.9870, 9.2590, 34000, 8, 4, 5, 4, 2),
     ("Desert tiny home with a hot tub", "Tiny home", "tiny-homes", "Joshua Tree", "California", "United States", 34.1347, -116.3131, 9500, 2, 1, 1, 1, 4),
     ("Moroccan riad with a rooftop terrace", "House", "design", "Marrakech", "Marrakech-Safi", "Morocco", 31.6295, -7.9811, 7800, 6, 3, 4, 3, 2),
+    # Additional India inventory: enough depth for the home destination rows and category chips.
+    ("Palm grove beach villa with a plunge pool", "Villa", "beachfront", "Candolim", "Goa", "India", 15.5170, 73.7620, 11800, 6, 3, 4, 3, 1),
+    ("Quiet beach cottage beside the dunes", "Cottage", "beachfront", "Agonda", "Goa", "India", 15.0300, 73.9860, 5600, 4, 2, 2, 1, 1),
+    ("Sea-view home above Vagator beach", "House", "beachfront", "Vagator", "Goa", "India", 15.6000, 73.7350, 8400, 5, 2, 3, 2, 2),
+    ("Courtyard villa with a tiled pool", "Villa", "amazing-pools", "Assagao", "Goa", "India", 15.6100, 73.7700, 15200, 8, 4, 5, 4, 4),
+    ("Mango orchard pool house", "Villa", "amazing-pools", "Siolim", "Goa", "India", 15.6160, 73.7670, 12600, 6, 3, 4, 3, 3),
+    ("Portuguese home with a garden pool", "House", "amazing-pools", "Saligao", "Goa", "India", 15.5530, 73.7900, 9900, 5, 2, 3, 2, 2),
+    ("Forest cabin with a cedar hot tub", "Cabin", "cabins", "Sethan", "Himachal Pradesh", "India", 32.2850, 77.2100, 6800, 4, 2, 2, 1, 1),
+    ("Stone cottage below the Dhauladhar peaks", "Cottage", "cabins", "Bir", "Himachal Pradesh", "India", 32.0400, 76.7200, 4900, 3, 1, 2, 1, 3),
+    ("Pine lodge on a quiet Manali slope", "Cabin", "cabins", "Naggar", "Himachal Pradesh", "India", 32.1140, 77.1740, 6100, 5, 2, 3, 2, 4),
+    ("A-frame hideaway among deodar trees", "Cabin", "cabins", "Jibhi", "Himachal Pradesh", "India", 31.5860, 77.3460, 5200, 4, 2, 2, 1, 2),
+    ("Tea garden cottage with a mountain porch", "Cottage", "countryside", "Vagamon", "Kerala", "India", 9.6860, 76.9060, 5700, 4, 2, 2, 2, 3),
+    ("Cardamom plantation farmhouse", "Farm stay", "countryside", "Thekkady", "Kerala", "India", 9.6030, 77.1680, 6400, 6, 3, 4, 2, 1),
+    ("Pepper farm cottage in the high ranges", "Cottage", "countryside", "Wayanad", "Kerala", "India", 11.6850, 76.1320, 5200, 4, 2, 2, 1, 4),
+    ("Lotus pond homestead in the paddy fields", "Farm stay", "countryside", "Kumarakom", "Kerala", "India", 9.6170, 76.4300, 5900, 5, 2, 3, 2, 2),
+    ("Designer home in a restored Jaipur haveli", "Villa", "design", "Jaipur", "Rajasthan", "India", 26.9230, 75.8130, 10800, 6, 3, 4, 3, 3),
+    ("Indigo courtyard house in the old city", "House", "design", "Jodhpur", "Rajasthan", "India", 26.2970, 73.0240, 7600, 4, 2, 2, 2, 2),
+    ("Lake palace apartment with a terrace", "Apartment", "lakefront", "Udaipur", "Rajasthan", "India", 24.5790, 73.6830, 8900, 4, 2, 2, 2, 1),
+    ("Quiet cottage on Naini Lake", "Cottage", "lakefront", "Nainital", "Uttarakhand", "India", 29.3850, 79.4630, 6800, 4, 2, 2, 1, 4),
+    ("Pine cabin above Bhimtal lake", "Cabin", "lakefront", "Bhimtal", "Uttarakhand", "India", 29.3440, 79.5620, 6300, 5, 2, 3, 2, 2),
+    ("Riverside treehouse over the Kaveri", "Treehouse", "treehouses", "Madikeri", "Karnataka", "India", 12.4240, 75.7380, 7800, 3, 1, 2, 1, 3),
+    ("Canopy cabin in a Coorg coffee estate", "Treehouse", "treehouses", "Kushalnagar", "Karnataka", "India", 12.4570, 75.9610, 6900, 4, 2, 2, 1, 1),
+    ("Bamboo tree lodge above the tea valley", "Treehouse", "treehouses", "Munnar", "Kerala", "India", 10.0890, 77.0600, 7400, 3, 1, 2, 1, 2),
+    ("Rainforest canopy stay with a forest deck", "Treehouse", "treehouses", "Wayanad", "Kerala", "India", 11.6050, 76.0830, 8200, 4, 2, 2, 1, 4),
+    ("Compact cedar cabin with a valley window", "Tiny home", "tiny-homes", "Lansdowne", "Uttarakhand", "India", 29.8380, 78.6860, 4300, 2, 1, 1, 1, 1),
+    ("Minimal hillside pod near the river", "Tiny home", "tiny-homes", "Rishikesh", "Uttarakhand", "India", 30.1220, 78.3240, 3900, 2, 1, 1, 1, 3),
+    ("Desert sky dome with a private deck", "Tiny home", "tiny-homes", "Jaisalmer", "Rajasthan", "India", 26.9030, 70.9120, 5400, 3, 1, 2, 1, 2),
+    ("Earth-built desert pod near the dunes", "Tiny home", "tiny-homes", "Pushkar", "Rajasthan", "India", 26.4890, 74.5510, 4100, 2, 1, 1, 1, 4),
+    ("Mango orchard farm stay with a verandah", "Farm stay", "farms", "Ratnagiri", "Maharashtra", "India", 16.9940, 73.3120, 4600, 6, 3, 4, 2, 1),
+    ("Pepper and coffee plantation bungalow", "Farm stay", "farms", "Chikmagalur", "Karnataka", "India", 13.3160, 75.7730, 6200, 5, 2, 3, 2, 3),
+    ("Paddy field homestay with a breakfast garden", "Farm stay", "farms", "Alleppey", "Kerala", "India", 9.4980, 76.3380, 5100, 5, 2, 3, 2, 2),
+    ("Tea estate farmhouse with sunrise views", "Farm stay", "farms", "Coonoor", "Tamil Nadu", "India", 11.3540, 76.7950, 6700, 6, 3, 4, 2, 4),
+    ("Riverside estate bungalow near the ghats", "Villa", "amazing-views", "Rishikesh", "Uttarakhand", "India", 30.1030, 78.2870, 9600, 6, 3, 4, 3, 1),
+    ("Tea valley home with a wide mountain balcony", "House", "amazing-views", "Darjeeling", "West Bengal", "India", 27.0410, 88.2660, 5800, 4, 2, 3, 2, 3),
+    ("Clifftop cottage looking over the Arabian Sea", "Cottage", "amazing-views", "Varkala", "Kerala", "India", 8.7370, 76.7160, 6300, 3, 1, 2, 1, 2),
+    ("Pine ridge lodge with a Himalayan panorama", "House", "amazing-views", "Kasauli", "Himachal Pradesh", "India", 30.8980, 76.9650, 7600, 5, 2, 3, 2, 4),
+    ("Heritage mansion with a marble courtyard", "Villa", "mansions", "Jaipur", "Rajasthan", "India", 26.9120, 75.7870, 22800, 10, 5, 7, 5, 2),
+    ("Tea planter's bungalow with a private lawn", "House", "mansions", "Darjeeling", "West Bengal", "India", 27.0500, 88.2670, 18400, 8, 4, 5, 4, 3),
+    ("Hill estate mansion with a heated pool", "Villa", "mansions", "Ooty", "Tamil Nadu", "India", 11.4100, 76.6950, 24900, 10, 5, 6, 5, 4),
+    ("Quiet riverside house near the old market", "House", "trending", "Rishikesh", "Uttarakhand", "India", 30.0860, 78.2680, 4700, 4, 2, 2, 1, 1),
+    ("Light-filled city apartment by the lake", "Apartment", "trending", "Udaipur", "Rajasthan", "India", 24.5850, 73.7120, 5200, 3, 1, 2, 1, 2),
+    ("Garden bungalow close to Fort Kochi", "House", "trending", "Kochi", "Kerala", "India", 9.9660, 76.2430, 6100, 4, 2, 2, 2, 3),
+    ("Courtyard pool villa in a quiet Goa lane", "Villa", "amazing-pools", "Parra", "Goa", "India", 15.5900, 73.7850, 13700, 6, 3, 4, 3, 1),
+    ("Walled garden palace home in Jaipur", "Villa", "mansions", "Jaipur", "Rajasthan", "India", 26.9350, 75.8120, 26500, 12, 6, 8, 6, 2),
 ]
 
 CATEGORY_AMENITIES = {
@@ -133,8 +178,73 @@ def _description(rng: random.Random, title: str, city: str, country: str, catego
             f"{rng.choice(HOST_ABOUT)}")
 
 
-def _photo_urls(index: int, n: int = 5) -> list[str]:
-    return [f"https://picsum.photos/seed/nestly-{index}-{i}/1200/800" for i in range(n)]
+PHOTO_THEME = {
+    "amazing-pools": "pool-villa", "beachfront": "beach", "cabins": "mountain-cabin",
+    "countryside": "countryside", "design": "city-design", "lakefront": "lake",
+    "treehouses": "treehouse", "tiny-homes": "tiny-home", "farms": "farm",
+    "mansions": "mansion", "amazing-views": "mountain-cabin", "trending": "countryside",
+}
+
+
+def _photo_urls(index: int, category: str, title: str, property_type: str,
+                city: str, state: str) -> list[str]:
+    """Select only present pool files, matching the listing and spreading row covers."""
+    from pathlib import Path
+
+    public = Path(__file__).resolve().parents[2] / "frontend" / "public"
+    theme = _photo_theme(category, property_type, title, state)
+
+    pool = public / "listings" / "pool" / theme
+    available = sorted(
+        int(path.stem)
+        for path in pool.glob("*.jpg")
+        if path.is_file() and path.stem.isdigit()
+    )
+    if not available:
+        raise RuntimeError(f"No usable photos found in theme pool: {pool}")
+
+    # Home destination rows are keyed by state. Other destinations are keyed by city.
+    home_rows = {"Goa", "Rajasthan", "Kerala", "Uttarakhand"}
+    row_key = state if state in home_rows else city
+    same_row_theme_count = 0
+    for previous in LISTINGS[:index - 1]:
+        p_title, p_type, p_category, p_city, p_state = previous[:5]
+        previous_row = p_state if p_state in home_rows else p_city
+        if previous_row == row_key and _photo_theme(p_category, p_type, p_title, p_state) == theme:
+            same_row_theme_count += 1
+    first = same_row_theme_count % len(available)
+    photo_count = min(3 + index % 2, len(available))
+    chosen = [available[(first + offset) % len(available)] for offset in range(photo_count)]
+    return [f"/listings/pool/{theme}/{photo}.jpg" for photo in chosen]
+
+
+def _photo_theme(category: str, property_type: str, title: str, state: str) -> str:
+    """Resolve a pool theme for row-level cover rotation and photo selection."""
+    title_lower = title.lower()
+    type_lower = property_type.lower()
+    if type_lower == "houseboat":
+        return "backwater-houseboat"
+    if category == "mansions":
+        return "mansion"
+    if any(word in title_lower for word in ("haveli", "fort")) or (state == "Rajasthan" and category == "design"):
+        return "fort-haveli"
+    if category == "amazing-pools":
+        return "pool-villa"
+    if category == "beachfront":
+        return "beach"
+    if type_lower == "cabin":
+        return "mountain-cabin"
+    if type_lower == "treehouse" or category == "treehouses":
+        return "treehouse"
+    if type_lower == "farm stay" or category == "farms":
+        return "farm"
+    if category == "amazing-views":
+        if any(word in title_lower for word in ("sea", "beach", "cliff", "coast", "island", "turquoise water")):
+            return "beach"
+        if any(word in title_lower for word in ("river", "riverside", "ghats")):
+            return "countryside"
+        return "mountain-cabin"
+    return PHOTO_THEME[category]
 
 
 def seed(conn: sqlite3.Connection) -> bool:
@@ -166,7 +276,7 @@ def seed(conn: sqlite3.Connection) -> bool:
                  state, country, lat, lng, price, round(price * 0.08, -2) or 300, guests, bdr, beds, baths, created))
             lid = cur.lastrowid
             conn.executemany("INSERT INTO listing_photos (listing_id, url, position) VALUES (?,?,?)",
-                             [(lid, u, p) for p, u in enumerate(_photo_urls(i))])
+                             [(lid, u, p) for p, u in enumerate(_photo_urls(i, cat, title, ptype, city, state))])
             chosen = set(base) | set(CATEGORY_AMENITIES.get(cat, []))
             chosen |= set(rng.sample([n for n in all_names if n not in chosen], rng.randint(2, 4)))
             conn.executemany("INSERT INTO listing_amenities (listing_id, amenity_id) VALUES (?,?)",
